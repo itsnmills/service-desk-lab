@@ -11,6 +11,7 @@ Certs taught me concepts. Service desk work is tasks: reset a password, unlock a
 | osTicket v1.18.4 ticket queue | Docker on my VPS, reachable only inside my Tailscale network | Live |
 | Windows Server 2022 domain controller (DC01, `millslab.internal`) | Hyper-V on my desktop | Build kit staged, VM build next |
 | Windows 10 Pro domain client (win-endpoint) | Hyper-V on my desktop | Running (also serves as my SIEM lab endpoint), domain join next |
+| Entra ID tenant (cloud identity half) | Microsoft cloud | Planned, [runbook written](docs/02-entra-id.md) |
 
 ## How a task works here
 
