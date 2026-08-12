@@ -1,30 +1,41 @@
 # Architecture
 
-Two hosts I already run, doing different jobs.
+Everything runs on one Hetzner VPS I already operate, published only inside my Tailscale network. My laptop is the technician seat.
 
 ```
-Hetzner VPS (Ubuntu 24.04)                 Desktop (Windows 11, Hyper-V)
-+--------------------------------+         +--------------------------------------+
-| osTicket 1.18.4 (Docker)       |         |  Internal switch 192.168.56.0/24     |
-|   web: php:8.2-apache image    |         |  (isolated, no route to my LAN)      |
-|   db:  mariadb:11.4            |         |                                      |
-|   bound to 127.0.0.1 only      |         |  DC01  Windows Server 2022           |
-|   published via tailscale      |         |    AD DS + DNS, millslab.internal    |
-|   serve, HTTPS, tailnet only   |         |    192.168.56.30                     |
-+--------------------------------+         |                                      |
-                                           |  win-endpoint  Windows 10 Pro 22H2   |
-        Tailscale network                  |    domain client, 192.168.56.20      |
-   (how my laptop reaches the queue)       |    RDP + Remote Assistance target    |
-                                           +--------------------------------------+
+Hetzner VPS (Ubuntu 24.04, Docker)
++---------------------------------------------------+
+|  osTicket 1.18.4               Samba AD DC        |
+|  +-------------------------+   +---------------+  |
+|  | web: php:8.2-apache     |   | dc1           |  |
+|  | db:  mariadb:11.4       |   | millslab      |  |
+|  | 127.0.0.1:8080          |   |   .internal   |  |
+|  | -> tailscale serve      |   | Kerberos 88   |  |
+|  |    HTTPS, tailnet only  |   | LDAP(S)       |  |
+|  +-------------------------+   |   389/636     |  |
+|                                | bound to the  |  |
+|                                | tailnet IP    |  |
+|                                +---------------+  |
++---------------------------------------------------+
+                      |
+              Tailscale network
+                      |
+        my Mac: browser (ticket queue),
+        kinit / ldapsearch (directory),
+        ssh (DC administration)
 ```
 
 ## Why it is shaped this way
 
-- **Ticket queue on the VPS, not in the VM lab.** The queue should stay up when lab VMs are off, and a technician works tickets from their own workstation anyway. The VPS was already there running other things.
-- **Nothing public.** osTicket is bound to localhost inside the VPS and published only through `tailscale serve`, so it is HTTPS inside my tailnet and unreachable from the internet. No ports were opened on the public IP.
-- **The Windows side lives on an isolated internal switch.** The same Hyper-V lab runs my Wazuh SIEM project, and its isolation rule (lab traffic never touches the real network) carries over unchanged. The domain controller and client only talk to each other.
-- **win-endpoint is shared with the SIEM lab on purpose.** One Windows client is enough. It keeps its Wazuh agent, which means domain events (logons, lockouts) also land in the SIEM, which is a nice bonus for reading Windows security events.
+- **The queue and the directory are both always-on.** They live on the VPS because it is already up 24/7; a ticket queue on a sometimes-on desktop is a queue you stop using.
+- **Nothing public.** osTicket binds to localhost and is published through `tailscale serve` (HTTPS, tailnet only). The DC's LDAP/Kerberos ports bind to the Tailscale IP. The public interface gained zero new open ports from this lab.
+- **The DC is Samba, not Windows Server, and that is a stated constraint, not a hidden one.** The VPS has no nested virtualization and no disk budget for a Windows image. Samba AD gives a real domain (Kerberos, LDAP, AD schema, lockout semantics) administered the way headless DCs actually are: over SSH and LDAP. The trade and the parked Windows kit are covered in [the DC writeup](03-samba-ad-dc.md).
+- **The technician seat is my Mac** because that mirrors the job: the queue in a browser, credentials and directory queries from the workstation, remote administration of servers you never sit at.
+
+## Retired: the Hyper-V plan
+
+The first architecture put the domain on a Windows Server 2022 VM under Hyper-V on my desktop, with an existing Windows 10 VM as the domain client. The build kit for it ([scripts/ndesktop/](../scripts/ndesktop/)) is complete and parse-checked but parked: the desktop is not part of the lab right now, and the lab standardized on the VPS. If it comes back, that kit builds the Windows half and the Samba DC design maps across (same domain, same org, same tasks).
 
 ## Credentials
 
-Lab passwords live in untracked local files on the hosts that need them. Nothing in this repo authenticates to anything.
+Lab passwords live in untracked `.env` files on the VPS (mode 600). Nothing in this repo authenticates to anything.

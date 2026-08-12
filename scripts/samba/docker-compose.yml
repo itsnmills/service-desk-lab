@@ -1,0 +1,28 @@
+services:
+  dc:
+    build: .
+    container_name: samba-dc
+    hostname: dc1
+    domainname: millslab.internal
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      REALM: MILLSLAB.INTERNAL
+      DOMAIN: MILLSLAB
+      SAMBA_ADMIN_PASS: ${SAMBA_ADMIN_PASS}
+    volumes:
+      - samba-data:/var/lib/samba
+      - samba-etc:/etc/samba
+    ports:
+      - "100.112.162.122:389:389/tcp"
+      - "100.112.162.122:389:389/udp"
+      - "100.112.162.122:636:636/tcp"
+      - "100.112.162.122:88:88/tcp"
+      - "100.112.162.122:88:88/udp"
+      - "100.112.162.122:464:464/tcp"
+      - "100.112.162.122:464:464/udp"
+      - "100.112.162.122:3268:3268/tcp"
+volumes:
+  samba-data:
+  samba-etc:
