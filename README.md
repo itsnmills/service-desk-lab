@@ -24,7 +24,14 @@ Certs taught me concepts. Service desk work is tasks: reset a password, unlock a
 - [Architecture](docs/00-architecture.md)
 - [osTicket deployment](docs/01-osticket-deployment.md)
 - [Samba AD DC deployment](docs/03-samba-ad-dc.md)
-- Task walkthroughs land in [docs/tasks/](docs/tasks/) as they are done
+- [Running the queue](docs/04-running-the-queue.md)
+- Task walkthroughs, one per worked ticket:
+  [new hire provisioning](docs/tasks/T01-new-hire-provisioning.md),
+  [password reset](docs/tasks/T02-password-reset.md),
+  [account lockout investigation](docs/tasks/T03-account-lockout.md),
+  [access change](docs/tasks/T04-access-change.md),
+  [offboarding](docs/tasks/T05-offboarding.md),
+  [remote administration](docs/tasks/T06-remote-administration.md)
 
 ## Honest scope
 
